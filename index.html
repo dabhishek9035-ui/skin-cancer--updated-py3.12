@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DermaScan AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #040a06;
+  --surface: rgba(255,255,255,0.04);
+  --surface2: rgba(255,255,255,0.07);
+  --surface3: rgba(255,255,255,0.02);
+  --border: rgba(255,255,255,0.08);
+  --border-med: rgba(255,255,255,0.16);
+  --text: #eef5f0;
+  --text-muted: #7da98a;
+  --text-hint: #2d4a35;
+  --cyan: #00e5ff;
+  --lime: #aaff44;
+  --warn: #ffb830;
+  --warn-dim: rgba(255,184,48,0.12);
+  --danger: #ff4d6d;
+  --danger-dim: rgba(255,77,109,0.12);
+  --success: #4ade80;
+  --success-dim: rgba(74,222,128,0.10);
+  --radius: 20px;
+  --radius-sm: 12px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+#bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* ── NAV ── */
+nav {
+  background: rgba(4,10,6,0.82);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px; position: sticky; top: 0; z-index: 100;
+}
+.nav-brand { display: flex; align-items: center; gap: 10px; }
+.nav-logo {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, #22c55e, #10b981);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+.brand-name .accent { background: linear-gradient(90deg, #4ade80, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.nav-links { display: flex; gap: 4px; }
+.nav-btn {
+  background: none; border: none; padding: 7px 16px; border-radius: 100px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-btn.active { background: linear-gradient(135deg, rgba(74,222,128,0.18), rgba(34,211,238,0.14)); color: var(--text); border: 1px solid rgba(74,222,128,0.28); }
+
+/* ── PAGES ── */
+.page { display: none; position: relative; z-index: 2; }
+.page.active { display: block; animation: fadeUp 0.4s ease both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ══ HOME ══ */
+.home-wrap { max-width: 1080px; margin: 0 auto; padding: 100px 48px 80px; }
+.home-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.28);
+  color: #4ade80; font-size: 11px; font-weight: 600; letter-spacing: 0.15em;
+  text-transform: uppercase; padding: 6px 16px; border-radius: 100px; margin-bottom: 36px;
+}
+.pulse-dot { width: 6px; height: 6px; background: #4ade80; border-radius: 50%; animation: pulse 2s ease infinite; box-shadow: 0 0 8px #4ade80; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
+.home-title { font-family: 'Syne', sans-serif; font-size: clamp(42px,6vw,78px); line-height: 1.0; letter-spacing: -2px; font-weight: 800; color: var(--text); max-width: 700px; margin-bottom: 26px; }
+.home-title .grad { background: linear-gradient(90deg, #4ade80 0%, #22d3ee 50%, #818cf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.home-sub { font-size: 16px; color: var(--text-muted); max-width: 480px; margin-bottom: 48px; line-height: 1.75; font-weight: 300; }
+.home-cta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 80px; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: linear-gradient(135deg, #22c55e, #10b981);
+  color: #fff; border: none; padding: 14px 28px; border-radius: 100px;
+  font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden;
+}
+.btn-primary::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,#10b981,#22d3ee); opacity:0; transition:opacity .3s; }
+.btn-primary:hover::before { opacity: 1; }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(34,197,94,0.35); }
+.btn-primary span { position:relative; z-index:1; display:flex; align-items:center; gap:10px; }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: none; border: 1px solid var(--border-med);
+  color: var(--text-muted); padding: 13px 24px; border-radius: 100px;
+  font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+  cursor: pointer; transition: all 0.25s;
+}
+.btn-secondary:hover { background: var(--surface2); color: var(--text); border-color: rgba(74,222,128,0.35); }
+.home-stats { display: flex; gap: 0; margin-bottom: 72px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.stat-item { flex: 1; padding: 24px 28px; border-right: 1px solid var(--border); text-align: center; }
+.stat-item:last-child { border-right: none; }
+.stat-number { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -1px; margin-bottom: 4px; background: linear-gradient(90deg, #4ade80, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat-label { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+.home-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.home-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 30px; transition: all 0.3s; position: relative; overflow: hidden; }
+.home-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; opacity:0; transition:opacity .3s; }
+.home-card:nth-child(1)::before { background: linear-gradient(90deg,transparent,#4ade80,transparent); }
+.home-card:nth-child(2)::before { background: linear-gradient(90deg,transparent,#22d3ee,transparent); }
+.home-card:nth-child(3)::before { background: linear-gradient(90deg,transparent,#818cf8,transparent); }
+.home-card:hover::before { opacity: 1; }
+.home-card:hover { border-color: var(--border-med); transform: translateY(-4px); }
+.home-card-icon { width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; }
+.home-card:nth-child(1) .home-card-icon { background: rgba(74,222,128,0.1); color: #4ade80; }
+.home-card:nth-child(2) .home-card-icon { background: rgba(34,211,238,0.1); color: #22d3ee; }
+.home-card:nth-child(3) .home-card-icon { background: rgba(129,140,248,0.12); color: #818cf8; }
+.home-card h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.home-card p { font-size: 13px; color: var(--text-muted); line-height: 1.65; font-weight: 300; }
+
+/* ══ ANALYSIS ══ */
+.analysis-wrap { max-width: 1180px; margin: 0 auto; padding: 40px 32px; }
+.analysis-header { margin-bottom: 28px; }
+.analysis-header h2 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 5px; }
+.analysis-header p { font-size: 13px; color: var(--text-muted); font-weight: 300; }
+.analysis-grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+
+.upload-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.upload-zone { border: 2px dashed rgba(255,255,255,0.1); border-radius: var(--radius-sm); margin: 18px; padding: 36px 18px; text-align: center; cursor: pointer; transition: all 0.25s; position: relative; }
+.upload-zone:hover, .upload-zone.drag-over { border-color: #4ade80; background: rgba(74,222,128,0.06); }
+.upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-icon { width: 50px; height: 50px; background: var(--surface2); border-radius: 15px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: var(--text-muted); transition: all 0.25s; }
+.upload-zone:hover .upload-icon { background: rgba(74,222,128,0.1); color: #4ade80; box-shadow: 0 0 20px rgba(74,222,128,0.2); }
+.upload-zone h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+.upload-zone p { font-size: 12px; color: var(--text-muted); font-weight: 300; }
+
+.img-quality-warn { display: none; margin: 0 18px 12px; background: var(--warn-dim); border: 1px solid rgba(255,184,48,0.3); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--warn); gap: 8px; align-items: flex-start; }
+.img-quality-warn.visible { display: flex; }
+
+.camera-row { display: flex; align-items: center; gap: 8px; margin: 0 18px 14px; padding: 11px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s; }
+.camera-row:hover { border-color: rgba(34,211,238,0.4); background: rgba(34,211,238,0.06); }
+.camera-row-icon { color: #22d3ee; flex-shrink: 0; }
+.camera-row-text { font-size: 13px; color: var(--text-muted); flex: 1; }
+.camera-row-badge { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: rgba(34,211,238,0.1); color: #22d3ee; padding: 2px 8px; border-radius: 100px; border: 1px solid rgba(34,211,238,0.25); }
+
+.camera-modal { display: none; position: fixed; inset: 0; background: rgba(4,10,6,0.92); z-index: 1000; align-items: center; justify-content: center; }
+.camera-modal.open { display: flex; }
+.camera-modal-inner { background: #0a1a0d; border: 1px solid var(--border-med); border-radius: var(--radius); padding: 24px; max-width: 520px; width: 92%; }
+.camera-modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.camera-modal-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+.btn-close-modal { background: var(--surface2); border: none; color: var(--text-muted); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.btn-close-modal:hover { background: var(--surface); color: var(--text); }
+#cameraVideo { width: 100%; border-radius: var(--radius-sm); background: #000; display: block; aspect-ratio: 4/3; object-fit: cover; }
+.camera-controls { display: flex; gap: 10px; margin-top: 14px; }
+.btn-capture { flex: 1; background: linear-gradient(135deg,#22c55e,#10b981); color: #fff; border: none; padding: 13px; border-radius: 100px; font-family: 'DM Sans',sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+.btn-capture:hover { box-shadow: 0 8px 24px rgba(34,197,94,0.4); }
+
+.preview-wrap { margin: 0 18px 14px; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface2); display: none; border: 1px solid var(--border); position: relative; }
+.preview-wrap img { width: 100%; display: block; max-height: 220px; object-fit: cover; }
+.preview-remove { position: absolute; top: 8px; right: 8px; background: rgba(4,10,6,0.7); border: 1px solid var(--border); color: var(--text-muted); width: 26px; height: 26px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.2s; }
+.preview-remove:hover { background: var(--danger-dim); color: var(--danger); }
+
+.upload-actions { padding: 0 18px 18px; }
+.btn-analyze { width: 100%; background: linear-gradient(135deg,#22c55e,#10b981); color: #fff; border: none; padding: 14px; border-radius: 100px; font-family: 'DM Sans',sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-analyze:hover:not(:disabled) { background: linear-gradient(135deg,#10b981,#22d3ee); box-shadow: 0 8px 30px rgba(34,197,94,0.35); }
+.btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-height: 440px; }
+.result-empty { padding: 80px 24px; text-align: center; color: var(--text-hint); }
+.result-empty svg { margin-bottom: 18px; opacity: 0.2; }
+.result-empty p { font-size: 13px; line-height: 1.7; color: var(--text-muted); font-weight: 300; }
+.result-content { display: none; }
+.result-top { padding: 22px 24px 20px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg,rgba(74,222,128,0.04),rgba(34,211,238,0.03)); }
+.result-top-row { display: flex; gap: 16px; align-items: flex-start; }
+.result-image-preview { width: 90px; height: 90px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-med); display: none; }
+.result-top-info { flex: 1; }
+.result-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 13px; border-radius: 100px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+.badge-safe   { background: rgba(74,222,128,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+.badge-warn   { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(255,184,48,0.3); }
+.badge-danger { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(255,77,109,0.3); }
+.result-name { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 10px; }
+.result-conf { font-size: 12.5px; color: var(--text-muted); margin-bottom: 8px; font-weight: 300; }
+.conf-track { width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 100px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg,#4ade80,#22d3ee,#818cf8); transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
+.low-conf-callout { display: none; margin-top: 12px; padding: 10px 14px; background: var(--warn-dim); border: 1px solid rgba(255,184,48,0.28); border-radius: 10px; gap: 8px; align-items: flex-start; }
+.low-conf-callout.visible { display: flex; }
+.low-conf-callout span { font-size: 12px; color: var(--warn); line-height: 1.55; }
+
+.chart-section { padding: 20px 24px 6px; }
+.chart-section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-hint); margin-bottom: 16px; }
+.bar-list { display: flex; flex-direction: column; gap: 9px; }
+.bar-row { display: grid; grid-template-columns: 148px 1fr 48px; align-items: center; gap: 10px; opacity: 0; transform: translateX(-8px); }
+.bar-row.animate { animation: slideIn 0.4s ease forwards; }
+@keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
+.bar-label { font-size: 12px; color: var(--text-muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-label.active-label { color: var(--text); font-weight: 600; }
+.bar-track { height: 7px; background: rgba(255,255,255,0.04); border-radius: 100px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 100px; background: rgba(255,255,255,0.06); transition: width 0.7s cubic-bezier(0.16,1,0.3,1); width: 0%; }
+.bar-fill.fill-benign   { background: linear-gradient(90deg,#4ade80,#22d3ee); }
+.bar-fill.fill-moderate { background: linear-gradient(90deg,var(--warn),#ff8c42); }
+.bar-fill.fill-danger   { background: linear-gradient(90deg,var(--danger),#ff8c42); }
+.bar-pct { font-size: 11.5px; font-weight: 500; color: var(--text-muted); text-align: right; }
+.bar-pct.active-pct.pct-benign   { color: #4ade80; }
+.bar-pct.active-pct.pct-danger   { color: var(--danger); }
+.bar-pct.active-pct.pct-moderate { color: var(--warn); }
+
+.result-note { margin: 14px 24px 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 12px; color: var(--text-muted); display: flex; gap: 9px; line-height: 1.6; font-weight: 300; align-items: flex-start; }
+.result-note.danger-note { background: var(--danger-dim); border-color: rgba(255,77,109,0.2); color: #ff8ea4; }
+.result-note svg { flex-shrink: 0; margin-top: 1px; }
+
+/* ── REPORT ── */
+.report-section { margin-top: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: none; }
+.report-section.visible { display: block; animation: fadeUp 0.4s ease both; }
+.report-header { padding: 18px 24px 16px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg,rgba(129,140,248,0.06),rgba(168,85,247,0.04)); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.report-header-left { display: flex; align-items: center; gap: 10px; }
+.report-icon { width: 34px; height: 34px; background: rgba(129,140,248,0.12); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #818cf8; flex-shrink: 0; }
+.report-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+.report-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 1px; font-weight: 300; }
+.report-header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.report-gen-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(129,140,248,0.1); border: 1px solid rgba(129,140,248,0.25); color: #818cf8; font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; padding: 4px 11px; border-radius: 100px; text-transform: uppercase; }
+.btn-action-sm { display: inline-flex; align-items: center; gap: 5px; background: none; border: 1px solid rgba(255,255,255,0.12); color: var(--text-muted); font-family: 'DM Sans',sans-serif; font-size: 11px; font-weight: 600; padding: 5px 12px; border-radius: 100px; cursor: pointer; transition: all 0.2s; }
+.btn-action-sm:hover { background: var(--surface2); color: var(--text); }
+.btn-action-sm.violet { border-color: rgba(129,140,248,0.3); color: #818cf8; }
+.btn-action-sm.violet:hover { background: rgba(129,140,248,0.1); border-color: rgba(129,140,248,0.5); }
+
+.report-body { padding: 22px 24px 24px; }
+.report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.report-block { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; }
+.report-block-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-hint); margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+.report-block-value { font-size: 13px; color: var(--text-muted); line-height: 1.65; font-weight: 400; }
+.risk-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px; border-radius: 100px; font-size: 11.5px; font-weight: 700; margin-bottom: 7px; }
+.risk-low    { background: rgba(74,222,128,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+.risk-medium { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(255,184,48,0.3); }
+.risk-high   { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(255,77,109,0.3); }
+.report-status-row { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.status-dot.green  { background: #4ade80; box-shadow: 0 0 6px rgba(74,222,128,0.5); }
+.status-dot.red    { background: var(--danger); box-shadow: 0 0 6px rgba(255,77,109,0.5); }
+.status-dot.yellow { background: var(--warn); box-shadow: 0 0 6px rgba(255,184,48,0.5); }
+.status-label { font-size: 13px; font-weight: 600; }
+.report-full-width { grid-column: 1 / -1; }
+.precautions-list, .actions-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.precautions-list li, .actions-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; color: var(--text-muted); line-height: 1.6; font-weight: 300; }
+.li-bullet { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.li-bullet.warn   { background: rgba(74,222,128,0.1); color: #4ade80; }
+.li-bullet.action { background: rgba(129,140,248,0.1); color: #818cf8; }
+
+.checklist-section { margin-top: 16px; background: rgba(74,222,128,0.04); border: 1px solid rgba(74,222,128,0.14); border-radius: var(--radius-sm); padding: 14px 16px; }
+.checklist-title { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-hint); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.checklist-list { display: flex; flex-direction: column; gap: 8px; }
+.checklist-item { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.checklist-item:last-child { border-bottom: none; }
+.checklist-cb { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border-med); background: none; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.checklist-item.done .checklist-cb { background: rgba(74,222,128,0.2); border-color: #4ade80; }
+.checklist-item.done .checklist-cb::after { content:''; width:8px; height:5px; border-left:1.5px solid #4ade80; border-bottom:1.5px solid #4ade80; transform:rotate(-45deg) translateY(-1px); display:block; }
+.checklist-text { font-size: 12.5px; color: var(--text-muted); flex: 1; line-height: 1.4; }
+.checklist-item.done .checklist-text { text-decoration: line-through; opacity: 0.5; }
+
+.find-derm-banner { display: none; margin-top: 14px; background: var(--danger-dim); border: 1px solid rgba(255,77,109,0.2); border-radius: var(--radius-sm); padding: 12px 16px; gap: 12px; align-items: center; }
+.find-derm-banner.visible { display: flex; }
+.find-derm-text { flex: 1; }
+.find-derm-text strong { font-size: 13px; color: var(--danger); display: block; margin-bottom: 2px; }
+.find-derm-text span { font-size: 11.5px; color: var(--text-muted); font-weight: 300; }
+.btn-find-derm { background: var(--danger); color: #fff; border: none; padding: 8px 16px; border-radius: 100px; font-family: 'DM Sans',sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
+.btn-find-derm:hover { filter: brightness(1.15); }
+
+.report-disclaimer { margin-top: 16px; padding: 11px 14px; background: rgba(129,140,248,0.06); border: 1px solid rgba(129,140,248,0.15); border-radius: var(--radius-sm); font-size: 11px; color: var(--text-hint); line-height: 1.6; text-align: center; }
+
+/* ══ DISEASE GUIDE ══ */
+.guide-wrap { max-width: 1120px; margin: 0 auto; padding: 40px 32px 80px; }
+.guide-header { margin-bottom: 36px; }
+.guide-header h2 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+.guide-header p { font-size: 13px; color: var(--text-muted); font-weight: 300; max-width: 520px; line-height: 1.7; }
+.guide-search-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.guide-search-wrap { position: relative; flex: 1; min-width: 200px; }
+.guide-search { width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 16px 9px 40px; border-radius: 100px; font-family: 'DM Sans',sans-serif; font-size: 13px; outline: none; transition: all 0.2s; }
+.guide-search:focus { border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.04); }
+.guide-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-hint); pointer-events: none; }
+.guide-filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 16px; border-radius: 100px; font-family: 'DM Sans',sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.filter-btn:hover { border-color: var(--border-med); color: var(--text); }
+.filter-btn.active-filter { background: rgba(74,222,128,0.1); border-color: rgba(74,222,128,0.35); color: #4ade80; }
+.filter-btn.filter-medium.active-filter { background: var(--warn-dim); border-color: rgba(255,184,48,0.35); color: var(--warn); }
+.filter-btn.filter-high.active-filter   { background: var(--danger-dim); border-color: rgba(255,77,109,0.35); color: var(--danger); }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(310px,1fr)); gap: 16px; }
+.disease-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: all 0.3s; }
+.disease-card:hover { border-color: var(--border-med); transform: translateY(-3px); }
+.disease-card-top { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 13px; }
+.disease-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sev-low    .disease-icon { background: rgba(74,222,128,0.1); color: #4ade80; }
+.sev-medium .disease-icon { background: var(--warn-dim); color: var(--warn); }
+.sev-high   .disease-icon { background: var(--danger-dim); color: var(--danger); }
+.disease-card-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 5px; color: var(--text); }
+.disease-sev-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 100px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.sev-low    .disease-sev-pill { background: rgba(74,222,128,0.1); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+.sev-medium .disease-sev-pill { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(255,184,48,0.3); }
+.sev-high   .disease-sev-pill { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(255,77,109,0.3); }
+.disease-card-desc { padding: 14px 20px; font-size: 12px; color: var(--text-muted); line-height: 1.65; font-weight: 300; border-bottom: 1px solid var(--border); }
+.disease-card-body { padding: 14px 20px 18px; }
+.symptom-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-hint); margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+.symptom-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+.symptom-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; padding: 3px 10px; font-size: 11px; color: var(--text-muted); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px; }
+.symptom-chip:hover { border-color: rgba(74,222,128,0.3); color: var(--text); }
+.symptom-chip::before { content:''; width:4px; height:4px; border-radius:50%; flex-shrink:0; }
+.sev-low    .symptom-chip::before { background: #4ade80; }
+.sev-medium .symptom-chip::before { background: var(--warn); }
+.sev-high   .symptom-chip::before { background: var(--danger); }
+.risk-factor-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-hint); margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+.risk-factor-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.risk-factor-list li { font-size: 11.5px; color: var(--text-muted); font-weight: 300; display: flex; align-items: flex-start; gap: 6px; }
+.risk-factor-list li::before { content:'—'; color:var(--text-hint); flex-shrink:0; font-size:10px; margin-top:1px; }
+.disease-card-footer { padding: 11px 20px; border-top: 1px solid var(--border); background: var(--surface3); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.action-text { font-size: 11px; color: var(--text-muted); font-weight: 300; flex: 1; line-height: 1.5; }
+.urgency-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.urgency-low       .urgency-dot { background: #4ade80; box-shadow: 0 0 6px rgba(74,222,128,0.5); }
+.urgency-moderate  .urgency-dot { background: var(--warn); box-shadow: 0 0 6px rgba(255,184,48,0.5); }
+.urgency-immediate .urgency-dot { background: var(--danger); box-shadow: 0 0 6px rgba(255,77,109,0.5); }
+.guide-no-results { padding: 60px; text-align: center; color: var(--text-muted); grid-column:1/-1; font-size:13px; font-weight:300; }
+.guide-disclaimer { margin-top: 30px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 13px 18px; font-size: 11.5px; color: var(--text-hint); line-height: 1.65; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* ══ DASHBOARD ══ */
+.dashboard-wrap { max-width: 900px; margin: 0 auto; padding: 40px 32px; }
+.dashboard-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.dashboard-header h2 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+.dashboard-header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.history-count { font-size: 12px; color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); padding: 5px 14px; border-radius: 100px; font-weight: 500; }
+.btn-clear-all { background: none; border: 1px solid rgba(255,77,109,0.35); color: var(--danger); padding: 5px 14px; border-radius: 100px; font-family: 'DM Sans',sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.btn-clear-all:hover { background: var(--danger-dim); border-color: rgba(255,77,109,0.6); }
+.btn-export-history { background: none; border: 1px solid rgba(129,140,248,0.35); color: #818cf8; padding: 5px 14px; border-radius: 100px; font-family: 'DM Sans',sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.btn-export-history:hover { background: rgba(129,140,248,0.1); border-color: rgba(129,140,248,0.6); }
+.history-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+.h-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 20px; text-align: center; }
+.h-stat-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 3px; }
+.h-stat-num.green { color: #4ade80; }
+.h-stat-num.red   { color: var(--danger); }
+.h-stat-num.blue  { color: #22d3ee; }
+.h-stat-label { font-size: 11.5px; color: var(--text-muted); font-weight: 300; }
+.history-list { display: flex; flex-direction: column; gap: 10px; }
+.history-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: flex; align-items: center; gap: 16px; transition: all 0.2s; }
+.history-item:hover { border-color: var(--border-med); transform: translateX(3px); }
+.history-thumb { width: 58px; height: 58px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; }
+.history-thumb-placeholder { width: 58px; height: 58px; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--text-hint); }
+.history-info { flex: 1; min-width: 0; }
+.history-prediction { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 6px; text-transform: capitalize; }
+.history-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.history-time { font-size: 11.5px; color: var(--text-hint); }
+.history-right { text-align: right; flex-shrink: 0; }
+.history-pct { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 4px; font-family: 'Syne', sans-serif; }
+.h-bar { width: 68px; height: 3px; background: rgba(255,255,255,0.05); border-radius: 100px; overflow: hidden; margin-left: auto; }
+.h-fill { height: 100%; background: linear-gradient(90deg,#4ade80,#22d3ee); border-radius: 100px; }
+.h-fill.danger { background: linear-gradient(90deg,var(--danger),#ff8c42); }
+.h-fill.warn   { background: linear-gradient(90deg,var(--warn),#ff8c42); }
+.history-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.btn-icon-sm { background: none; border: none; color: rgba(255,255,255,0.2); cursor: pointer; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.btn-icon-sm:hover.download { color: #818cf8; background: rgba(129,140,248,0.1); }
+.btn-icon-sm:hover.delete   { color: var(--danger); background: var(--danger-dim); }
+.empty-history { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 70px; text-align: center; color: var(--text-hint); }
+.empty-history p { font-size: 13px; margin-top: 12px; color: var(--text-muted); font-weight: 300; }
+
+/* ── MISC ── */
+.spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; display: none; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.dot-loader { display: flex; align-items: center; gap: 6px; }
+.dot { width: 7px; height: 7px; background: #818cf8; border-radius: 50%; animation: dotBounce 1.2s ease infinite; }
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes dotBounce{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+.toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; background: #0d1f11; border: 1px solid rgba(74,222,128,0.3); color: var(--text); padding: 12px 18px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; gap: 10px; transform: translateY(80px); opacity: 0; transition: all 0.35s cubic-bezier(0.16,1,0.3,1); max-width: 320px; }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.error { border-color: rgba(255,77,109,0.3); background: #1f0d0d; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  nav { padding: 0 16px; }
+  .brand-name { font-size: 16px; }
+  .nav-btn { padding: 6px 10px; font-size: 12px; }
+  .home-wrap { padding: 60px 20px 50px; }
+  .home-cards { grid-template-columns: 1fr; }
+  .home-stats { flex-direction: column; }
+  .stat-item { border-right: none; border-bottom: 1px solid var(--border); }
+  .stat-item:last-child { border-bottom: none; }
+  .analysis-wrap { padding: 24px 16px; }
+  .analysis-grid { grid-template-columns: 1fr; }
+  .report-grid { grid-template-columns: 1fr; }
+  .guide-wrap { padding: 24px 16px 50px; }
+  .guide-grid { grid-template-columns: 1fr; }
+  .dashboard-wrap { padding: 24px 16px; }
+  .history-stats { grid-template-columns: 1fr 1fr; }
+  .home-cta-row { flex-direction: column; align-items: flex-start; }
+  .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
+  .bar-row { grid-template-columns: 110px 1fr 44px; }
+}
+@media (max-width: 480px) {
+  .history-stats { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 90px 1fr 38px; }
+  .result-top-row { flex-direction: column; }
+  .result-image-preview { width: 100%; height: 160px; }
+  .report-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2z"/><circle cx="12" cy="12" r="3"/></svg>
+    </div>
+    <span class="brand-name">Derma<span class="accent">Scan</span></span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('home',this)">Home</button>
+    <button class="nav-btn" onclick="showPage('analysis',this)">Analysis</button>
+    <button class="nav-btn" onclick="loadGuide(this)">Disease Guide</button>
+    <button class="nav-btn" onclick="loadDashboard(this)">History</button>
+  </div>
+</nav>
+
+<!-- ══ HOME ══ -->
+<div id="home" class="page active">
+  <div class="home-wrap">
+    <div class="home-eyebrow"><span class="pulse-dot"></span>AI-powered dermatology</div>
+    <h1 class="home-title">Skin lesion<br>analysis, <span class="grad">instantly.</span></h1>
+    <p class="home-sub">Upload or photograph any skin lesion and get an instant AI assessment across 7 diagnostic categories with full confidence breakdowns.</p>
+    <div class="home-cta-row">
+      <button class="btn-primary" onclick="showPage('analysis',document.querySelectorAll('.nav-btn')[1])">
+        <span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/><path d="M3 21h18"/></svg>
+          Upload &amp; Analyze
+        </span>
+      </button>
+      <button class="btn-secondary" onclick="loadGuide(document.querySelectorAll('.nav-btn')[2])">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        View Disease Guide
+      </button>
+    </div>
+    <div class="home-stats">
+      <div class="stat-item"><div class="stat-number">7</div><div class="stat-label">Skin conditions detected</div></div>
+      <div class="stat-item"><div class="stat-number">&lt;3s</div><div class="stat-label">Average analysis time</div></div>
+      <div class="stat-item"><div class="stat-number">76%+</div><div class="stat-label">Balanced accuracy (HAM10000)</div></div>
+    </div>
+    <div class="home-cards">
+      <div class="home-card">
+        <div class="home-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <h3>Multi-class detection</h3>
+        <p>Analyzes 7 lesion types including melanoma, nevi, keratosis, and more with full probability breakdowns.</p>
+      </div>
+      <div class="home-card">
+        <div class="home-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+        <h3>Camera capture</h3>
+        <p>Use your device camera directly to photograph a lesion — no need to save the image first.</p>
+      </div>
+      <div class="home-card">
+        <div class="home-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg></div>
+        <h3>Clinical reports</h3>
+        <p>Download full HTML reports with risk levels, precautions, and recommended next steps.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANALYSIS ══ -->
+<div id="analysis" class="page">
+  <div class="analysis-wrap">
+    <div class="analysis-header">
+      <h2>Skin Lesion Analysis</h2>
+      <p>Upload or photograph a clear, well-lit close-up of the lesion for the most accurate results</p>
+    </div>
+    <div class="analysis-grid">
+      <!-- Upload card -->
+      <div class="upload-card">
+        <div class="upload-zone" id="dropzone" ondragover="handleDrag(event)" ondragleave="handleDragLeave()" ondrop="handleDrop(event)">
+          <input type="file" id="imageInput" accept="image/*" onchange="handleFile(this.files[0])">
+          <div class="upload-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/><path d="M3 21h18"/></svg>
+          </div>
+          <h4>Drop image here</h4>
+          <p>or click to browse · JPG, PNG, WEBP</p>
+        </div>
+
+        <div class="img-quality-warn" id="qualityWarn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          <span id="qualityWarnText">Image may be too small for reliable analysis.</span>
+        </div>
+
+        <div class="camera-row" onclick="openCamera()">
+          <div class="camera-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          <span class="camera-row-text">Use camera to capture</span>
+          <span class="camera-row-badge">Live</span>
+        </div>
+
+        <div class="preview-wrap" id="previewWrap">
+          <img id="preview" src="" alt="Preview">
+          <button class="preview-remove" onclick="resetUpload()" title="Remove">✕</button>
+        </div>
+        <div class="upload-actions">
+          <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()" disabled>
+            <span id="btnText">Select an image first</span>
+            <div class="spinner" id="spinner"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Result card -->
+      <div class="result-card">
+        <div class="result-empty" id="resultEmpty">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <p>Upload an image and click<br><strong>Analyze Image</strong> to see results</p>
+        </div>
+        <div class="result-content" id="resultContent">
+          <div class="result-top">
+            <div class="result-top-row">
+              <img class="result-image-preview" id="resultImgPreview" src="" alt="">
+              <div class="result-top-info">
+                <div id="resultBadge" class="result-badge badge-safe">● Benign</div>
+                <div class="result-name" id="resultName">—</div>
+                <div class="result-conf" id="resultConf">Confidence: —</div>
+                <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+                <div class="low-conf-callout" id="lowConfCallout">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--warn);margin-top:1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                  <span><strong>Low confidence.</strong> Model is uncertain — please re-upload a clearer image and consult a dermatologist.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-section">
+            <div class="chart-section-label">Probability Breakdown</div>
+            <div class="bar-list" id="barList"></div>
+          </div>
+          <div class="result-note" id="resultNote">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="resultNoteText">This prediction is not a diagnosis. Always consult a qualified dermatologist to confirm.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Report panel -->
+    <div class="report-section" id="reportSection">
+      <div class="report-header">
+        <div class="report-header-left">
+          <div class="report-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <div>
+            <div class="report-title">AI Clinical Report</div>
+            <div class="report-subtitle">Generated by DermaScan · For informational use only</div>
+          </div>
+        </div>
+        <div class="report-header-right">
+          <button class="btn-action-sm violet" id="btnDownloadReport" onclick="downloadReport()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download
+          </button>
+          <button class="btn-action-sm" onclick="copyReportSummary()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Copy Summary
+          </button>
+          <div class="report-gen-badge">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>
+            AI Report
+          </div>
+        </div>
+      </div>
+      <div class="report-body" id="reportBody">
+        <div class="report-grid">
+          <div class="report-block">
+            <div class="report-block-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Confidence assessment</div>
+            <div class="report-block-value" id="rptConfidence">—</div>
+          </div>
+          <div class="report-block">
+            <div class="report-block-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg> Risk level</div>
+            <div id="rptRiskPill"></div>
+            <div class="report-block-value" id="rptRiskDesc">—</div>
+          </div>
+          <div class="report-block">
+            <div class="report-block-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Malignancy status</div>
+            <div class="report-status-row">
+              <div class="status-dot green" id="rptStatusDot"></div>
+              <span class="status-label" id="rptStatusLabel">—</span>
+            </div>
+            <div class="report-block-value" id="rptStatusDesc">—</div>
+          </div>
+          <div class="report-block">
+            <div class="report-block-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg> Condition summary</div>
+            <div class="report-block-value" id="rptSummary">—</div>
+          </div>
+          <div class="report-block report-full-width">
+            <div class="report-block-label">Precautions</div>
+            <ul class="precautions-list" id="rptPrecautions"></ul>
+          </div>
+          <div class="report-block report-full-width">
+            <div class="report-block-label">Recommended actions</div>
+            <ul class="actions-list" id="rptActions"></ul>
+          </div>
+        </div>
+        <div class="checklist-section">
+          <div class="checklist-title">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 11 12 14 22 4"/></svg>
+            Next steps checklist
+          </div>
+          <div class="checklist-list" id="checklistItems"></div>
+        </div>
+        <div class="find-derm-banner" id="findDermBanner">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div class="find-derm-text">
+            <strong>Immediate attention recommended</strong>
+            <span>Find a dermatologist or visit an urgent care clinic as soon as possible.</span>
+          </div>
+          <button class="btn-find-derm" onclick="window.open('https://www.google.com/search?q=dermatologist+near+me','_blank')">Find Dermatologist</button>
+        </div>
+        <div class="report-disclaimer">
+          This AI-generated report is for educational and informational purposes only. It does not constitute medical advice, diagnosis, or treatment. Always consult a qualified dermatologist or physician.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DISEASE GUIDE ══ -->
+<div id="guide" class="page">
+  <div class="guide-wrap">
+    <div class="guide-header">
+      <h2>Disease Guide</h2>
+      <p>A reference for all 7 skin conditions detected by DermaScan AI — symptoms, risk factors, and recommended actions.</p>
+    </div>
+    <div class="guide-search-row">
+      <div class="guide-search-wrap">
+        <svg class="guide-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="guide-search" id="guideSearch" type="text" placeholder="Search by symptom, condition name…" oninput="onGuideSearch()">
+      </div>
+    </div>
+    <div class="guide-filter-row">
+      <button class="filter-btn active-filter" onclick="filterGuide('all',this)">All conditions</button>
+      <button class="filter-btn filter-low"    onclick="filterGuide('low',this)">Low severity</button>
+      <button class="filter-btn filter-medium" onclick="filterGuide('medium',this)">Medium severity</button>
+      <button class="filter-btn filter-high"   onclick="filterGuide('high',this)">High severity</button>
+    </div>
+    <div id="guideGrid" class="guide-grid">
+      <div style="grid-column:1/-1;text-align:center;padding:80px;color:var(--text-muted);">
+        <div class="dot-loader" style="justify-content:center;margin-bottom:14px;"><div class="dot" style="background:#4ade80"></div><div class="dot" style="background:#4ade80"></div><div class="dot" style="background:#4ade80"></div></div>
+        <p style="font-size:13px;font-weight:300;">Loading disease information…</p>
+      </div>
+    </div>
+    <div class="guide-disclaimer">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      This guide is for educational purposes only. It does not constitute medical advice. Always consult a qualified dermatologist.
+    </div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dashboard" class="page">
+  <div class="dashboard-wrap">
+    <div class="dashboard-header">
+      <h2>Scan History</h2>
+      <div class="dashboard-header-right">
+        <div class="history-count" id="historyCount">0 scans</div>
+        <button class="btn-export-history" id="exportBtn" onclick="exportHistory()" style="display:none">Export JSON</button>
+        <button class="btn-clear-all" id="clearBtn" onclick="clearHistory()" style="display:none">Clear all</button>
+      </div>
+    </div>
+    <div class="history-stats" id="historyStats" style="display:none">
+      <div class="h-stat"><div class="h-stat-num blue" id="statTotal">0</div><div class="h-stat-label">Total scans</div></div>
+      <div class="h-stat"><div class="h-stat-num green" id="statBenign">0</div><div class="h-stat-label">Benign results</div></div>
+      <div class="h-stat"><div class="h-stat-num red" id="statHighRisk">0</div><div class="h-stat-label">High-risk results</div></div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<!-- Camera modal -->
+<div class="camera-modal" id="cameraModal">
+  <div class="camera-modal-inner">
+    <div class="camera-modal-header">
+      <span class="camera-modal-title">Capture Lesion Photo</span>
+      <button class="btn-close-modal" onclick="closeCamera()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <canvas id="cameraCanvas" style="display:none"></canvas>
+    <div class="camera-controls">
+      <button class="btn-capture" onclick="capturePhoto()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="4"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+        Capture Photo
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg">Done!</span>
+</div>
+
+<script>
+/* ─── LIVE BACKGROUND ─── */
+(function(){
+  const C=document.getElementById('bg-canvas'),ctx=C.getContext('2d');
+  let W,H;
+  function resize(){W=C.width=window.innerWidth;H=C.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  const MOSS=[34,197,94],FERN=[16,185,129],FOREST=[21,128,70],BIO=[56,249,215],BLOOM=[134,239,172],DUSK=[99,102,241],AMBER=[251,191,36];
+  const blobs=[
+    {x:W*0.15,y:H*0.3,r:380,col:FOREST,vx:0.12,vy:0.08,phase:0.0,speed:0.002},
+    {x:W*0.6,y:H*0.2,r:320,col:MOSS,vx:-0.09,vy:0.11,phase:1.2,speed:0.0025},
+    {x:W*0.85,y:H*0.7,r:350,col:FERN,vx:0.07,vy:-0.10,phase:2.4,speed:0.003},
+    {x:W*0.3,y:H*0.8,r:300,col:BIO,vx:-0.11,vy:-0.07,phase:3.6,speed:0.0018},
+    {x:W*0.7,y:H*0.5,r:260,col:BLOOM,vx:0.14,vy:0.09,phase:0.8,speed:0.0022},
+    {x:W*0.1,y:H*0.9,r:200,col:DUSK,vx:0.06,vy:-0.12,phase:4.2,speed:0.0028},
+  ];
+  const fireflies=Array.from({length:38},()=>({
+    x:Math.random()*1600,y:Math.random()*900,r:1.2+Math.random()*2.2,
+    vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,
+    phase:Math.random()*Math.PI*2,blinkSpeed:.03+Math.random()*.05,
+    col:Math.random()<.7?AMBER:BIO
+  }));
+  const spores=Array.from({length:60},()=>({
+    x:Math.random()*1600,y:Math.random()*900,r:.6+Math.random()*1.6,
+    vx:(Math.random()-.5)*.15,vy:-.05-Math.random()*.12,
+    alpha:.08+Math.random()*.28,col:Math.random()<.5?BLOOM:BIO
+  }));
+  const leaves=Array.from({length:18},()=>({
+    x:Math.random()*1600,y:Math.random()*900,
+    size:30+Math.random()*70,angle:Math.random()*Math.PI*2,alpha:.015+Math.random()*.04
+  }));
+  let t=0;
+  function draw(){
+    t++;
+    ctx.fillStyle='#040a06'; ctx.fillRect(0,0,W,H);
+    blobs.forEach(b=>{
+      b.x+=b.vx+Math.sin(t*b.speed+b.phase)*.4;
+      b.y+=b.vy+Math.cos(t*b.speed*.8+b.phase)*.35;
+      if(b.x<-b.r)b.x=W+b.r; if(b.x>W+b.r)b.x=-b.r;
+      if(b.y<-b.r)b.y=H+b.r; if(b.y>H+b.r)b.y=-b.r;
+      const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
+      g.addColorStop(0,`rgba(${b.col},.16)`); g.addColorStop(.4,`rgba(${b.col},.06)`); g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+    });
+    leaves.forEach(l=>{
+      ctx.save(); ctx.translate(l.x,l.y); ctx.rotate(l.angle+t*.0002);
+      ctx.beginPath();
+      ctx.moveTo(0,-l.size); ctx.bezierCurveTo(l.size*.6,-l.size*.5,l.size*.6,l.size*.5,0,l.size);
+      ctx.bezierCurveTo(-l.size*.6,l.size*.5,-l.size*.6,-l.size*.5,0,-l.size);
+      ctx.fillStyle=`rgba(16,80,40,${l.alpha})`; ctx.fill(); ctx.restore();
+    });
+    spores.forEach(s=>{
+      s.x+=s.vx; s.y+=s.vy;
+      if(s.y<-4)s.y=H+4; if(s.x<-4)s.x=W+4; if(s.x>W+4)s.x=-4;
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${s.col},${s.alpha})`; ctx.fill();
+    });
+    fireflies.forEach(f=>{
+      f.x+=f.vx+Math.sin(t*.012+f.phase)*.18;
+      f.y+=f.vy+Math.cos(t*.009+f.phase)*.14;
+      if(f.x<0)f.x=W; if(f.x>W)f.x=0; if(f.y<0)f.y=H; if(f.y>H)f.y=0;
+      const blink=(Math.sin(t*f.blinkSpeed+f.phase)+1)/2;
+      const alpha=.35+blink*.65;
+      const gr=f.r*(3+blink*4);
+      const gl=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,gr);
+      gl.addColorStop(0,`rgba(${f.col},${(alpha*.5).toFixed(2)})`); gl.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.beginPath(); ctx.arc(f.x,f.y,gr,0,Math.PI*2); ctx.fillStyle=gl; ctx.fill();
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${f.col},${alpha.toFixed(2)})`; ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ─── APP STATE ─── */
+const S = {
+  file: null, fileURL: null,
+  lastData: null, currentReport: null,
+  guideData: null, guideFilter: 'all', guideSearch: '',
+  camStream: null,
+};
+
+/* ─── RISK MAPPING ─── */
+const RISK_TYPE = {
+  mel:'danger', bcc:'moderate', akiec:'moderate',
+  bkl:'benign', df:'benign', nv:'benign', vasc:'benign',
+};
+const DISPLAY_NAME = {
+  akiec:'Actinic Keratoses', bcc:'Basal Cell Carcinoma',
+  bkl:'Benign Keratosis', df:'Dermatofibroma',
+  mel:'Melanoma', nv:'Melanocytic Nevi', vasc:'Vascular Lesion',
+};
+
+/* ─── UTILS ─── */
+function showToast(msg, err=false){
+  const t=document.getElementById('toast'), m=document.getElementById('toastMsg');
+  m.textContent=msg; t.classList.toggle('error',err); t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+/* ─── UPLOAD ─── */
+function handleDrag(e){e.preventDefault();document.getElementById('dropzone').classList.add('drag-over');}
+function handleDragLeave(){document.getElementById('dropzone').classList.remove('drag-over');}
+function handleDrop(e){
+  e.preventDefault(); document.getElementById('dropzone').classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/')) handleFile(f);
+}
+function handleFile(file){
+  if(!file) return;
+  if(S.fileURL) URL.revokeObjectURL(S.fileURL);
+  S.file=file; S.fileURL=URL.createObjectURL(file);
+  document.getElementById('preview').src=S.fileURL;
+  document.getElementById('previewWrap').style.display='block';
+  document.getElementById('analyzeBtn').disabled=false;
+  document.getElementById('btnText').textContent='Analyze Image';
+  const img=new Image();
+  img.onload=()=>{
+    const warn=document.getElementById('qualityWarn');
+    if(img.naturalWidth<100||img.naturalHeight<100){
+      document.getElementById('qualityWarnText').textContent=
+        `Image is very small (${img.naturalWidth}×${img.naturalHeight}px). Results may be unreliable.`;
+      warn.classList.add('visible');
+    } else { warn.classList.remove('visible'); }
+  };
+  img.src=S.fileURL;
+}
+function resetUpload(){
+  if(S.fileURL){URL.revokeObjectURL(S.fileURL);} S.file=null; S.fileURL=null;
+  document.getElementById('imageInput').value='';
+  document.getElementById('previewWrap').style.display='none';
+  document.getElementById('preview').src='';
+  document.getElementById('qualityWarn').classList.remove('visible');
+  document.getElementById('analyzeBtn').disabled=true;
+  document.getElementById('btnText').textContent='Select an image first';
+}
+
+/* ─── CAMERA ─── */
+async function openCamera(){
+  try {
+    S.camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    document.getElementById('cameraVideo').srcObject=S.camStream;
+    document.getElementById('cameraModal').classList.add('open');
+  } catch(e){ showToast('Camera not available or permission denied',true); }
+}
+function closeCamera(){
+  if(S.camStream){S.camStream.getTracks().forEach(t=>t.stop());S.camStream=null;}
+  document.getElementById('cameraModal').classList.remove('open');
+}
+function capturePhoto(){
+  const vid=document.getElementById('cameraVideo'), cv=document.getElementById('cameraCanvas');
+  cv.width=vid.videoWidth; cv.height=vid.videoHeight;
+  cv.getContext('2d').drawImage(vid,0,0);
+  cv.toBlob(blob=>{
+    handleFile(new File([blob],'capture.jpg',{type:'image/jpeg'}));
+    closeCamera(); showToast('Photo captured — ready to analyze');
+  },'image/jpeg',0.92);
+}
+
+/* ─── ANALYZE ─── */
+function runAnalysis(){
+  if(!S.file) return;
+  const btn=document.getElementById('analyzeBtn');
+  const sp=document.getElementById('spinner');
+  const bt=document.getElementById('btnText');
+  btn.disabled=true; sp.style.display='block'; bt.textContent='Analyzing…';
+  S.lastData=null; S.currentReport=null;
+  document.getElementById('reportSection').classList.remove('visible');
+
+  const previewURL=S.fileURL; S.fileURL=null;
+  const fd=new FormData(); fd.append('file',S.file); S.file=null;
+  document.getElementById('imageInput').value='';
+
+  fetch('/predict',{method:'POST',body:fd})
+    .then(r=>{ if(!r.ok) return r.json().then(j=>{throw new Error(j.message||j.error||`Server error ${r.status}`);}); return r.json(); })
+    .then(data=>{
+      S.lastData=data; S.currentReport=data.report;
+      showResult(data,previewURL);
+      renderReport(data.report);
+      btn.disabled=false; sp.style.display='none'; bt.textContent='Analyze Another';
+    })
+    .catch(err=>{
+      console.error(err);
+      bt.textContent='Error — try again'; sp.style.display='none'; btn.disabled=false;
+      S.fileURL=previewURL;
+      showToast(err.message||'Analysis failed. Please try again.',true);
+    });
+}
+
+/* ─── SHOW RESULT ─── */
+function showResult(data, previewURL){
+  document.getElementById('resultEmpty').style.display='none';
+  document.getElementById('resultContent').style.display='block';
+  resetUpload();
+
+  const imgEl=document.getElementById('resultImgPreview');
+  const src = previewURL || (data.image?`data:image/jpeg;base64,${data.image}`:'');
+  if(src){ imgEl.src=src; imgEl.style.display='block'; }
+
+  // Map prediction back to code key
+  const clsKey = data.cls_key || findKey(data.prediction);
+  const conf   = data.confidence;
+  const confPct= (conf*100).toFixed(1);
+  const riskType = RISK_TYPE[clsKey]||'benign';
+  const isCancerous = ['mel','bcc'].includes(clsKey);
+  const isLowConf   = conf < 0.55;
+
+  document.getElementById('resultName').textContent = DISPLAY_NAME[clsKey]||data.prediction;
+  document.getElementById('resultConf').textContent = `Confidence: ${confPct}%`;
+  document.getElementById('confFill').style.width   = confPct+'%';
+
+  const badge = document.getElementById('resultBadge');
+  if(clsKey==='mel'){ badge.className='result-badge badge-danger'; badge.textContent='● Melanoma — Urgent attention needed'; }
+  else if(clsKey==='bcc'){ badge.className='result-badge badge-danger'; badge.textContent='● Cancerous — Seek medical care'; }
+  else if(clsKey==='akiec'){ badge.className='result-badge badge-warn'; badge.textContent='● Pre-cancerous — Consult a dermatologist'; }
+  else if(isLowConf){ badge.className='result-badge badge-warn'; badge.textContent='● Low confidence'; }
+  else { badge.className='result-badge badge-safe'; badge.textContent='● Benign'; }
+
+  document.getElementById('lowConfCallout').classList.toggle('visible', isLowConf);
+
+  const note=document.getElementById('resultNote'), noteText=document.getElementById('resultNoteText');
+  if(isCancerous){
+    note.className='result-note danger-note';
+    noteText.textContent=clsKey==='mel'
+      ?'Melanoma detected. Please consult a dermatologist immediately for clinical evaluation.'
+      :'A potentially cancerous condition was detected. Please seek medical attention promptly.';
+  } else {
+    note.className='result-note';
+    noteText.textContent='This prediction is not a diagnosis. Always consult a qualified dermatologist.';
+  }
+
+  // Probability bars
+  const probs = data.all_probs;
+  const entries = Object.entries(probs).sort((a,b)=>b[1]-a[1]);
+  const barList = document.getElementById('barList'); barList.innerHTML='';
+  entries.forEach(([k,p],rank)=>{
+    const pct=(p*100).toFixed(1);
+    const isActive=(k===clsKey);
+    const rt=RISK_TYPE[k]||'benign';
+    const fillClass=isActive?`fill-${rt}`:'';
+    const pctClass=isActive?`active-pct pct-${rt}`:'';
+    const row=document.createElement('div');
+    row.className='bar-row';
+    row.style.animationDelay=`${rank*45}ms`;
+    row.innerHTML=`
+      <div class="bar-label${isActive?' active-label':''}">${DISPLAY_NAME[k]||k}</div>
+      <div class="bar-track"><div class="bar-fill ${fillClass}" data-w="${pct}"></div></div>
+      <div class="bar-pct ${pctClass}">${pct}%</div>`;
+    barList.appendChild(row);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      row.classList.add('animate');
+      const f=row.querySelector('.bar-fill');
+      if(f) f.style.width=f.dataset.w+'%';
+    }));
+  });
+}
+
+function findKey(displayName){
+  for(const [k,v] of Object.entries(DISPLAY_NAME)) if(v===displayName) return k;
+  return displayName.toLowerCase();
+}
+
+/* ─── REPORT ─── */
+function renderReport(r){
+  if(!r) return;
+  S.currentReport=r;
+  document.getElementById('reportSection').classList.add('visible');
+  document.getElementById('rptConfidence').textContent=r.confidence_assessment||'—';
+  const riskClass={Low:'risk-low',Medium:'risk-medium',High:'risk-high'}[r.risk_level]||'risk-medium';
+  document.getElementById('rptRiskPill').innerHTML=`<div class="risk-pill ${riskClass}">● ${r.risk_level} Risk</div>`;
+  document.getElementById('rptRiskDesc').textContent=r.risk_description||'—';
+  const dotClass=r.is_cancerous?'red':(r.malignancy_label==='Pre-cancerous'?'yellow':'green');
+  document.getElementById('rptStatusDot').className=`status-dot ${dotClass}`;
+  document.getElementById('rptStatusLabel').textContent=r.malignancy_label||'—';
+  document.getElementById('rptStatusDesc').textContent=r.malignancy_description||'—';
+  document.getElementById('rptSummary').textContent=r.condition_summary||'—';
+  document.getElementById('rptPrecautions').innerHTML=(r.precautions||[]).map(p=>
+    `<li><div class="li-bullet warn"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div><span>${p}</span></li>`
+  ).join('');
+  document.getElementById('rptActions').innerHTML=(r.recommended_actions||[]).map((a,i)=>
+    `<li><div class="li-bullet action"><span style="font-size:8.5px;font-weight:700;">${i+1}</span></div><span>${a}</span></li>`
+  ).join('');
+  document.getElementById('checklistItems').innerHTML=(r.next_steps||r.recommended_actions||[]).map((s,i)=>
+    `<div class="checklist-item" onclick="this.classList.toggle('done')">
+       <div class="checklist-cb"></div><span class="checklist-text">${s}</span>
+     </div>`
+  ).join('');
+  document.getElementById('findDermBanner').classList.toggle('visible', r.risk_level==='High'||r.is_cancerous);
+}
+
+function downloadReport(){
+  const d=S.lastData; if(!d) return;
+  fetch('/report/download',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      cls_key:d.cls_key, prediction:d.prediction, confidence:d.confidence,
+      all_probs:d.all_probs, classes:d.classes, report:d.report,
+      image:d.image||'', timestamp:d.timestamp||'',
+    })
+  }).then(r=>{ if(!r.ok) throw new Error(); return r.blob(); })
+    .then(blob=>{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=`dermascan_report_${(d.cls_key||'report')}.html`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url); showToast('Report downloaded!');
+    }).catch(()=>showToast('Download failed',true));
+}
+
+function copyReportSummary(){
+  const d=S.lastData, r=S.currentReport; if(!d||!r) return;
+  const text=[
+    'DermaScan AI Report','──────────────────',
+    `Prediction: ${d.prediction}`,`Confidence: ${(d.confidence*100).toFixed(1)}%`,
+    `Risk Level: ${r.risk_level}`,`Status: ${r.malignancy_label}`,'',
+    `Summary: ${r.condition_summary}`,'',
+    '⚠️ This is not a medical diagnosis. Consult a qualified dermatologist.'
+  ].join('\n');
+  navigator.clipboard.writeText(text)
+    .then(()=>showToast('Summary copied to clipboard!'))
+    .catch(()=>showToast('Could not copy',true));
+}
+
+/* ─── DISEASE GUIDE ─── */
+const ICONS={
+  actinic_keratoses:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>`,
+  basal_cell_carcinoma:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>`,
+  benign_keratosis:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  dermatofibroma:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>`,
+  melanoma:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  nevus:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>`,
+  vascular:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+};
+const DNAMES={
+  actinic_keratoses:'Actinic Keratoses', basal_cell_carcinoma:'Basal Cell Carcinoma',
+  benign_keratosis:'Benign Keratosis', dermatofibroma:'Dermatofibroma',
+  melanoma:'Melanoma', nevus:'Nevus (Mole)', vascular:'Vascular Lesion',
+};
+
+function loadGuide(btn){
+  showPage('guide',btn);
+  if(S.guideData){ renderGuide(S.guideData); return; }
+  fetch('/disease_info').then(r=>r.json())
+    .then(d=>{ S.guideData=d; renderGuide(d); })
+    .catch(()=>{ document.getElementById('guideGrid').innerHTML='<p class="guide-no-results">Could not load disease info. Please refresh.</p>'; });
+}
+function onGuideSearch(){ S.guideSearch=document.getElementById('guideSearch').value.toLowerCase().trim(); if(S.guideData) renderGuide(S.guideData); }
+function filterGuide(level,btn){
+  S.guideFilter=level;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active-filter'));
+  btn.classList.add('active-filter');
+  if(S.guideData) renderGuide(S.guideData);
+}
+function searchBySymptom(s){ document.getElementById('guideSearch').value=s; S.guideSearch=s.toLowerCase(); if(S.guideData) renderGuide(S.guideData); }
+function renderGuide(data){
+  const grid=document.getElementById('guideGrid');
+  let entries=Object.entries(data);
+  if(S.guideFilter!=='all') entries=entries.filter(([,v])=>v.severity===S.guideFilter);
+  if(S.guideSearch) entries=entries.filter(([k,v])=>{
+    const n=(DNAMES[k]||k).toLowerCase();
+    const d=(v.description||'').toLowerCase();
+    const s=(v.symptoms||[]).join(' ').toLowerCase();
+    const r=(v.risk_factors||[]).join(' ').toLowerCase();
+    return n.includes(S.guideSearch)||d.includes(S.guideSearch)||s.includes(S.guideSearch)||r.includes(S.guideSearch);
+  });
+  if(!entries.length){ grid.innerHTML='<p class="guide-no-results">No conditions match your search or filter.</p>'; return; }
+  grid.innerHTML=entries.map(([key,info])=>{
+    const sev=info.severity||'low', urg=info.urgency||'low';
+    const icon=ICONS[key]||ICONS['nevus'];
+    const name=DNAMES[key]||key.replace(/_/g,' ');
+    const sevLabel=sev.charAt(0).toUpperCase()+sev.slice(1);
+    const symptoms=(info.symptoms||[]).map(s=>`<span class="symptom-chip" onclick="searchBySymptom('${s.toLowerCase()}')">${s}</span>`).join('');
+    const risks=(info.risk_factors||[]).map(r=>`<li>${r}</li>`).join('');
+    return `<div class="disease-card sev-${sev} urgency-${urg}">
+      <div class="disease-card-top">
+        <div class="disease-icon">${icon}</div>
+        <div><div class="disease-card-name">${name}</div><div class="disease-sev-pill">● ${sevLabel} severity</div></div>
+      </div>
+      <div class="disease-card-desc">${info.description||''}</div>
+      <div class="disease-card-body">
+        <div class="symptom-label"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Symptoms &nbsp;<span style="opacity:.4;font-weight:300;text-transform:none;letter-spacing:0;">click to search</span></div>
+        <div class="symptom-chips">${symptoms}</div>
+        <div class="risk-factor-label"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>Risk factors</div>
+        <ul class="risk-factor-list">${risks}</ul>
+      </div>
+      <div class="disease-card-footer">
+        <span class="action-text">${info.recommended_action||''}</span>
+        <div class="urgency-dot" title="Urgency: ${urg}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── DASHBOARD ─── */
+function loadDashboard(btn){
+  showPage('dashboard',btn);
+  fetch('/history').then(r=>r.json()).then(renderHistory).catch(()=>renderHistory([]));
+}
+function renderHistory(data){
+  const n=data.length;
+  document.getElementById('historyCount').textContent=n+' scan'+(n!==1?'s':'');
+  document.getElementById('exportBtn').style.display=n?'':'none';
+  document.getElementById('clearBtn').style.display=n?'':'none';
+  const stats=document.getElementById('historyStats');
+  if(n){
+    stats.style.display='grid';
+    document.getElementById('statTotal').textContent=n;
+    const hr=data.filter(d=>['mel','bcc'].includes(d.prediction)).length;
+    document.getElementById('statBenign').textContent=n-hr;
+    document.getElementById('statHighRisk').textContent=hr;
+  } else { stats.style.display='none'; }
+  const list=document.getElementById('historyList');
+  if(!n){
+    list.innerHTML=`<div class="empty-history"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg><p>No scans yet. Run your first analysis.</p></div>`;
+    return;
+  }
+  list.innerHTML=[...data].reverse().map(item=>{
+    const k=item.prediction;
+    const conf=(item.confidence*100).toFixed(1);
+    const rt=RISK_TYPE[k]||'benign';
+    const isCan=['mel','bcc'].includes(k);
+    const label=DISPLAY_NAME[k]||k;
+    const ts=item.timestamp?new Date(item.timestamp+'Z').toLocaleString():'';
+    const thumb=item.image
+      ?`<img class="history-thumb" src="data:image/jpeg;base64,${item.image}" alt="">`
+      :`<div class="history-thumb-placeholder"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>`;
+    const badgeCls=isCan?'badge-danger':'badge-safe';
+    const badgeText=isCan?'● High Risk':'● Benign';
+    return `<div class="history-item">
+      ${thumb}
+      <div class="history-info">
+        <div class="history-prediction">${label}</div>
+        <div class="history-meta">
+          <span class="result-badge ${badgeCls}" style="font-size:10px;padding:3px 10px;">${badgeText}</span>
+          ${ts?`<span class="history-time">${ts}</span>`:''}
+        </div>
+      </div>
+      <div class="history-right">
+        <div class="history-pct">${conf}%</div>
+        <div class="h-bar"><div class="h-fill ${rt==='danger'?'danger':rt==='moderate'?'warn':''}" style="width:${conf}%"></div></div>
+      </div>
+      <div class="history-actions">
+        <button class="btn-icon-sm download" title="Download report" onclick="dlHistoryReport(${item.id},this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="btn-icon-sm delete" title="Delete" onclick="deleteScan(${item.id},this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function deleteScan(id,btn){
+  const item=btn.closest('.history-item');
+  item.style.opacity='.4'; item.style.pointerEvents='none';
+  fetch(`/history/${id}`,{method:'DELETE'})
+    .then(r=>{ if(!r.ok) throw new Error(); return r.json(); })
+    .then(data=>{ renderHistory(data); showToast('Scan deleted'); })
+    .catch(()=>{ item.style.opacity='1'; item.style.pointerEvents=''; showToast('Delete failed',true); });
+}
+function clearHistory(){
+  if(!confirm('Delete all scan history? This cannot be undone.')) return;
+  fetch('/history/clear',{method:'POST'})
+    .then(r=>r.json()).then(data=>{ renderHistory(data); showToast('History cleared'); })
+    .catch(()=>showToast('Clear failed',true));
+}
+function exportHistory(){
+  fetch('/history/export')
+    .then(r=>{ if(!r.ok) throw new Error(); return r.blob(); })
+    .then(blob=>{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url;
+      a.download=`dermascan_history.json`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url); showToast('History exported');
+    }).catch(()=>showToast('Export failed',true));
+}
+function dlHistoryReport(id,btn){
+  btn.disabled=true; btn.style.opacity='.4';
+  fetch(`/report/download/${id}`)
+    .then(r=>{ if(!r.ok) throw new Error(); return r.blob(); })
+    .then(blob=>{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download=`dermascan_report_${id}.html`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url); showToast('Report downloaded!');
+    }).catch(()=>showToast('Download failed',true))
+    .finally(()=>{ btn.disabled=false; btn.style.opacity=''; });
+}
+</script>
+</body>
+</html>

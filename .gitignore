@@ -1,0 +1,4 @@
+/venv
+/outputs
+dermascan.db
+/skin-cancer-mnist-ham10000
