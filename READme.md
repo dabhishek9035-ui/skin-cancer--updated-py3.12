@@ -155,6 +155,7 @@ The HAM10000 dataset has severe class imbalance (nv = 67% of data), which causes
 | ConfusionTracker | Logs mel miss rate and nv false alarm rate every epoch |
 
 ---
+THIS IMBALANCE IS NOT YET FIXED IN THE MODEL. BUT IT PREDICTS OTHER CLASSES ACCURATELY
 
 ## Web App Features
 
