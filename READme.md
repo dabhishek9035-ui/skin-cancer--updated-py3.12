@@ -283,12 +283,6 @@ numpy>=1.24
 
 ---
 
-## License
-
-MIT License — see [LICENSE](LICENSE) for details.
-
----
-
 <div align="center">
 Built by <a href="https://github.com/dabhishek9035-ui">dabhishek9035-ui</a> · HAM10000 dataset by Tschandl et al., 2018
 </div>
