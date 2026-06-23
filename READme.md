@@ -36,7 +36,7 @@
 
 ## Overview
 
-DermaScan AI is a local Flask application for classifying dermoscopy images across the 7 HAM10000 diagnostic categories. It serves a polished browser UI from `index.html`, performs inference in `app.py`, stores scan history in SQLite, and can generate downloadable per-scan HTML reports.
+DermaScan AI is a local Flask application for classifying dermoscopy images across the 7 HAM10000 diagnostic categories. It serves a browser UI from `index.html`, performs inference in `app.py`, stores scan history in SQLite, and can generate downloadable per-scan HTML reports.
 
 The app supports two inference modes:
 
@@ -133,6 +133,8 @@ On macOS/Linux shells, replace `^` with `\` for line continuation.
 4. The app returns calibrated probabilities and stores the scan in local history.
 
 </details>
+
+> Note: HAM10000 is strongly imbalanced, especially between `mel` and `nv`. The cascade/verifier workflow is intended to reduce that confusion, but it should still be treated as experimental and reviewed carefully.
 
 ## Web App Features
 
