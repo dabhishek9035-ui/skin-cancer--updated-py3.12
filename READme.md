@@ -1,33 +1,54 @@
-# DermaScan AI — Skin Lesion Classifier
-
 <div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat&logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat&logo=pytorch&logoColor=white)
-![EfficientNet](https://img.shields.io/badge/Backbone-EfficientNet--B0-22c55e?style=flat)
-![Dataset](https://img.shields.io/badge/Dataset-HAM10000-6366f1?style=flat)
+# DermaScan AI
 
-**AI-powered dermoscopy image classification across 7 skin lesion types.**  
-Built on EfficientNet-B0 with two-phase transfer learning, trained on the HAM10000 dataset.
+### AI-assisted dermoscopy image classification for HAM10000 skin lesion images
+
+<p>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
+  <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white">
+  <img alt="Flask" src="https://img.shields.io/badge/Flask-Web_App-000000?style=for-the-badge&logo=flask&logoColor=white">
+  <img alt="EfficientNet" src="https://img.shields.io/badge/Backbone-EfficientNet--B0-22c55e?style=for-the-badge">
+  <img alt="Dataset" src="https://img.shields.io/badge/Dataset-HAM10000-6366f1?style=for-the-badge">
+</p>
+
+<p>
+  <b>Upload or capture a skin lesion image, run local model inference, view class probabilities, save scan history, and download HTML reports.</b>
+</p>
 
 </div>
 
 ---
 
-## ⚠️ Medical Disclaimer
+<div align="center">
 
-> This project is for **research and educational purposes only**. It is **not** a substitute for professional medical diagnosis. Always consult a qualified dermatologist for any skin concern.
+| Web App | Model | Evaluation | Verifier |
+| --- | --- | --- | --- |
+| Flask + browser UI | EfficientNet-B0 | ROC, PR, calibration, errors | Optional mel/nv cascade |
+
+</div>
 
 ---
 
+## Medical Disclaimer
+
+> This project is for research and educational use only. It is not a medical device, does not provide a diagnosis, and must not replace care from a qualified dermatologist or clinician.
+
 ## Overview
 
-DermaScan AI classifies dermoscopy images into 7 diagnostic categories using a fine-tuned EfficientNet-B0 backbone. The system includes a Flask web application with a full frontend UI, a comprehensive evaluation suite, and targeted fixes for the mel/nv class confusion problem common in HAM10000 models.
+DermaScan AI is a local Flask application for classifying dermoscopy images across the 7 HAM10000 diagnostic categories. It serves a polished browser UI from `index.html`, performs inference in `app.py`, stores scan history in SQLite, and can generate downloadable per-scan HTML reports.
 
-### Detected Classes
+The app supports two inference modes:
 
-| Code | Condition | Risk |
-|------|-----------|------|
+| Mode | Description |
+| --- | --- |
+| Single model | Runs one 7-class EfficientNet-B0 checkpoint. |
+| Cascade | Runs the 7-class model first, then uses a melanoma-vs-nevus verifier only when the primary model predicts melanoma. |
+
+## Detected Classes
+
+| Code | Condition | Risk category |
+| --- | --- | --- |
 | `akiec` | Actinic Keratoses / Intraepithelial Carcinoma | Pre-malignant |
 | `bcc` | Basal Cell Carcinoma | Malignant |
 | `bkl` | Benign Keratosis-like Lesions | Benign |
@@ -36,43 +57,30 @@ DermaScan AI classifies dermoscopy images into 7 diagnostic categories using a f
 | `nv` | Melanocytic Nevi | Benign |
 | `vasc` | Vascular Lesions | Benign |
 
----
-
 ## Repository Structure
 
+```text
+.
+|-- app.py                              # Flask backend, inference, reports, history API
+|-- index.html                          # Frontend UI
+|-- evaluate_model.py                   # 7-class checkpoint evaluation suite
+|-- train_new.py                        # Melanoma-vs-nevus verifier trainer
+|-- training.ipynb                      # Notebook training workflow
+|-- efficientnet_ham10000_best.pth      # 7-class checkpoint
+|-- efficientnet_ham10000_final.pth     # 7-class checkpoint
+|-- mel_nv_final.pth                    # Optional mel/nv verifier checkpoint
+|-- dermascan.db                        # Local SQLite scan history
+|-- eval_outputs/                       # Evaluation plots and reports
+|-- outputs/                            # Training outputs/checkpoints
+`-- skin-cancer-mnist-ham10000/         # Local HAM10000 dataset copy
 ```
-skin-cancer--updated-py3.12/
-│
-├── training.ipynb               # Main training notebook (run on Kaggle/Colab GPU)
-├── app.py                       # Flask backend — serves UI and all API endpoints
-├── index.html                   # Frontend UI with live canvas background
-├── evaluate_model.py            # Full evaluation suite — metrics, plots, error analysis
-│
-├── efficientnet_ham10000_best.pth    # Best checkpoint by validation loss
-├── efficientnet_ham10000_final.pth   # Weights after final training epoch
-│
-└── eval_outputs/                # Auto-generated evaluation artifacts
-    ├── eval_report.json
-    ├── worst_errors.json
-    ├── confusion_matrix.png
-    ├── roc_curves.png
-    ├── pr_curves.png
-    ├── per_class_f1.png
-    ├── calibration.png
-    └── confidence_violin.png
-```
-
----
 
 ## Quickstart
 
-### 1. Clone and install dependencies
+### 1. Install dependencies
 
 ```bash
-git clone https://github.com/dabhishek9035-ui/skin-cancer--updated-py3.12.git
-cd skin-cancer--updated-py3.12
-
-pip install torch torchvision flask pillow scikit-learn matplotlib seaborn tqdm tensorboard
+pip install flask torch torchvision pillow numpy scikit-learn matplotlib seaborn tqdm tensorboard
 ```
 
 ### 2. Run the web app
@@ -81,213 +89,193 @@ pip install torch torchvision flask pillow scikit-learn matplotlib seaborn tqdm 
 python app.py
 ```
 
-The app auto-detects your checkpoint (`efficientnet_ham10000_best.pth` or `efficientnet_ham10000_final.pth`) from the current directory. Then open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+Open the app in your browser:
 
-To specify a checkpoint manually:
+```text
+http://127.0.0.1:5000/
+```
+
+### 3. Run with an explicit checkpoint
 
 ```bash
 python app.py --ckpt efficientnet_ham10000_best.pth --port 5000
+python app.py --ckpt efficientnet_ham10000_final.pth --temperature 2.0 --device cpu
 ```
 
-### 3. Run evaluation
+`app.py` auto-detects a `.pth` checkpoint in the project folder when `--ckpt` is omitted.
+
+## Cascade Mode
+
+Cascade mode is useful for the common HAM10000 melanoma-vs-nevus confusion problem.
 
 ```bash
-python evaluate_model.py \
-  --ckpt efficientnet_ham10000_best.pth \
-  --data_dir skin-cancer-mnist-ham10000/dataset \
-  --split val \
-  --tta 4
+python app.py --cascade
 ```
 
-This generates all plots and metrics inside `eval_outputs/`.
+With explicit checkpoints:
 
----
-
-## Model Architecture
-
-```
-EfficientNet-B0 Backbone         4,007,548 params  (99.8%)
-└── Conv stem + 8 MBConv stages
-    └── AdaptiveAvgPool2d(1)
-
-Custom Classification Head         663,047 params  (14.2%)
-└── BatchNorm1d(1280)
-    Dropout(0.3)
-    Linear(1280 → 512)
-    GELU
-    BatchNorm1d(512)
-    Dropout(0.15)
-    Linear(512 → 7)
-
-Total                            4,670,595 params
+```bash
+python app.py --cascade ^
+  --primary-ckpt efficientnet_ham10000_final.pth ^
+  --verify-ckpt mel_nv_final.pth ^
+  --primary-temperature 2.0 ^
+  --verify-temperature 2.0
 ```
 
----
+On macOS/Linux shells, replace `^` with `\` for line continuation.
 
-## Training Strategy
+<details>
+<summary><b>How the cascade works</b></summary>
 
-Training is split into two phases to protect ImageNet pretrained weights:
+1. The uploaded image is passed to the primary 7-class model.
+2. If the primary prediction is not `mel`, the app returns the primary result.
+3. If the primary prediction is `mel`, the mel/nv verifier runs as a second stage.
+4. The app returns calibrated probabilities and stores the scan in local history.
 
-**Phase 1 — Head only (5 epochs)**
-- Backbone frozen, only the classification head trains
-- AdamW `lr=1e-3`, `ReduceLROnPlateau`
-- Establishes a stable starting point before touching the backbone
-
-**Phase 2 — Full fine-tuning (20 epochs)**
-- All layers unfrozen with discriminative learning rates:
-  - Stem blocks: `lr=1e-5`
-  - Mid MBConv blocks: `lr=5e-5`
-  - Head: `lr=1e-4`
-- `OneCycleLR` scheduler (10% warmup + cosine decay)
-- Mixed precision (AMP), gradient clipping, gradient accumulation (effective batch = 64)
-
-### mel/nv Confusion Fixes
-
-The HAM10000 dataset has severe class imbalance (nv = 67% of data), which causes models to over-predict melanoma. This repo applies six targeted fixes:
-
-| Fix | Detail |
-|-----|--------|
-| Sqrt-damped sampler | `power=0.5` reduces mel/nv oversampling ratio from 6× to 2.5× |
-| PairAwareFocalLoss | Asymmetric cost matrix: `mel→nv = 8×`, `nv→mel = 3×` |
-| Lower focal gamma | `γ=1.0` (from 2.0) stops suppressing nv gradient |
-| MixUp boosting | Forces `λ=0.5` blend for mel↔nv pairs at the decision boundary |
-| Mel threshold | Requires ≥ 55% confidence to predict melanoma |
-| ConfusionTracker | Logs mel miss rate and nv false alarm rate every epoch |
-
----
+</details>
 
 ## Web App Features
 
 | Feature | Description |
-|---------|-------------|
-| Image upload | Drag-and-drop or file browser |
-| Camera capture | Live camera with one-click capture |
-| Probability chart | Animated bar chart for all 7 classes |
-| Clinical report | Risk level, precautions, recommended actions |
-| Report download | Self-contained HTML report per scan |
-| Scan history | SQLite-backed history with per-scan reports |
-| Disease guide | Reference cards for all 7 conditions with symptom search |
-| Export | Download full scan history as JSON |
+| --- | --- |
+| Image upload | Drag-and-drop or file picker workflow. |
+| Camera capture | Capture an image directly from the browser. |
+| Probability chart | Displays all 7 class probabilities. |
+| Clinical-style report | Shows risk labels, guidance, and recommended next steps. |
+| Report download | Produces self-contained HTML reports. |
+| Scan history | Saves local results in `dermascan.db`. |
+| Disease guide | Serves condition reference data from the Flask API. |
+| Export | Downloads scan history as JSON. |
 
-### API Endpoints
+## API Endpoints
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Serve frontend |
-| `/predict` | POST | Run inference on uploaded image |
-| `/history` | GET | List all saved scans |
-| `/history/<id>` | DELETE | Delete a scan |
-| `/history/clear` | POST | Delete all scans |
-| `/history/export` | GET | Download history JSON |
-| `/report/download` | POST | Download HTML report for current result |
-| `/report/download/<id>` | GET | Download HTML report for a saved scan |
-| `/disease_info` | GET | Get disease guide data |
-
----
-
-## Evaluation Metrics
-
-Running `evaluate_model.py` produces:
-
-- **Scalar metrics:** Accuracy, Balanced Accuracy, Macro F1, Weighted F1, Top-2/3 Accuracy, ROC-AUC (per-class + macro), Average Precision, Expected Calibration Error (ECE)
-- **Per-class:** Precision, Recall, F1, AUC, AP
-- **Plots:** Confusion matrix (raw + normalised), ROC curves, PR curves, per-class F1, reliability diagram, confidence violin plots
-- **Error analysis:** Top-20 highest-confidence wrong predictions with file paths (`worst_errors.json`)
-
-### Options
-
-```bash
-python evaluate_model.py --help
-
-  --ckpt        Path to checkpoint (default: auto-detect)
-  --data_dir    Path to HAM10000 dataset folder
-  --split       val | train | all  (default: val)
-  --tta         Test-time augmentation passes (0=off, 4 recommended)
-  --out_dir     Output directory (default: eval_outputs/)
-  --no_plots    Skip matplotlib output (metrics only)
-  --device      auto | cpu | cuda
-```
-
----
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/` | GET | Serve the frontend. |
+| `/predict` | POST | Run inference for an uploaded image and save the scan. |
+| `/history` | GET | List saved scans. |
+| `/history/<id>` | GET | Fetch one saved scan. |
+| `/history/<id>` | DELETE | Delete one saved scan. |
+| `/history/clear` | POST | Clear scan history. |
+| `/history/export` | GET | Download scan history as JSON. |
+| `/report/download` | POST | Download a report for the current result. |
+| `/report/download/<id>` | GET | Download a report for a saved scan. |
+| `/disease_info` | GET | Return disease guide data. |
 
 ## Dataset
 
-[HAM10000](https://www.kaggle.com/datasets/kmader/skin-cancer-mnist-ham10000) — Human Against Machine with 10000 training images.
+The 7-class evaluator expects an ImageFolder-style HAM10000 dataset:
 
-| Class | Count | Share |
-|-------|-------|-------|
-| nv | 6,705 | 66.9% |
-| bkl | 1,099 | 11.0% |
-| mel | 1,113 | 11.1% |
-| bcc | 514 | 5.1% |
-| akiec | 327 | 3.3% |
-| vasc | 142 | 1.4% |
-| df | 115 | 1.1% |
-| **Total** | **10,015** | |
-
-Expected dataset structure:
-
-```
+```text
 skin-cancer-mnist-ham10000/
-└── dataset/
-    ├── akiec/
-    ├── bcc/
-    ├── bkl/
-    ├── df/
-    ├── mel/
-    ├── nv/
-    └── vasc/
+`-- dataset/
+    |-- akiec/
+    |-- bcc/
+    |-- bkl/
+    |-- df/
+    |-- mel/
+    |-- nv/
+    `-- vasc/
 ```
 
----
+`train_new.py` can also use `HAM10000_metadata.csv` when it is present under `skin-cancer-mnist-ham10000/`.
 
-## Training on Kaggle (Recommended)
+## Evaluate a 7-Class Checkpoint
 
-1. Go to [kaggle.com/code](https://kaggle.com/code) → New Notebook
-2. Add the HAM10000 dataset
-3. Settings → Accelerator → **GPU T4 x2**
-4. Upload `training.ipynb` and run all cells
-5. Expected training time: ~2–3 min/epoch on T4
-
----
-
-## Expected Performance
-
-| Metric | Target |
-|--------|--------|
-| Val Accuracy | 84–88% |
-| Macro F1 | 0.78–0.84 |
-| Balanced Accuracy | 0.78–0.84 |
-| mel F1 | ≥ 0.72 |
-| nv F1 | ≥ 0.88 |
-| mel→nv miss rate | 15–22% |
-| nv→mel false alarm | 3–7% |
-
----
-
-## Requirements
-
-```
-torch>=2.0
-torchvision>=0.15
-flask>=3.0
-pillow>=9.0
-scikit-learn>=1.3
-matplotlib>=3.7
-seaborn>=0.12
-tqdm>=4.65
-tensorboard>=2.13
-numpy>=1.24
+```bash
+python evaluate_model.py --ckpt efficientnet_ham10000_best.pth --data_dir skin-cancer-mnist-ham10000/dataset --split val --tta 4
 ```
 
----
+Evaluation writes metrics and plots into `eval_outputs/`, including confusion matrices, ROC curves, PR curves, per-class F1 charts, calibration plots, confidence violin plots, and high-confidence error examples.
+
+<details>
+<summary><b>Evaluation options</b></summary>
+
+```text
+--ckpt        Path to checkpoint; auto-detected when omitted
+--data_dir    Dataset folder, default skin-cancer-mnist-ham10000/dataset
+--split       val, train, all, or test depending on the dataset layout
+--batch_size  Batch size, default 64
+--tta         Test-time augmentation passes
+--out_dir     Output folder, default eval_outputs/
+--no_plots    Skip plot generation
+--device      auto, cpu, or cuda
+```
+
+</details>
+
+## Train the Mel/NV Verifier
+
+`train_new.py` trains an app-compatible binary verifier for melanoma-vs-nevus decisions. It initializes from the 7-class checkpoint when compatible and writes checkpoints under `outputs/checkpoints/`.
+
+```bash
+python train_new.py --epochs 20 --batch-size 32
+```
+
+The script saves:
+
+```text
+outputs/checkpoints/mel_nv_best.pth
+outputs/checkpoints/mel_nv_final.pth
+outputs/checkpoints/mel_nv_training_summary.json
+```
+
+Use the verifier in the app:
+
+```bash
+python app.py --cascade --verify-ckpt outputs/checkpoints/mel_nv_best.pth
+```
+
+<details>
+<summary><b>Verifier training options</b></summary>
+
+```text
+--data-dir          Dataset root, default skin-cancer-mnist-ham10000
+--out-dir           Output directory, default outputs/checkpoints
+--init-ckpt         Initial 7-class checkpoint
+--freeze-epochs     Number of head-only warmup epochs
+--val-size          Validation split fraction
+--min-mel-recall    Minimum melanoma recall target for threshold tuning
+--cpu               Force CPU training
+```
+
+</details>
+
+## Model Notes
+
+The primary classifier uses EfficientNet-B0 with an app-compatible classification head:
+
+```text
+EfficientNet-B0 backbone
+AdaptiveAvgPool2d(1)
+BatchNorm1d
+Dropout
+Linear -> GELU -> BatchNorm1d -> Dropout
+Linear -> 7 classes
+```
+
+Temperature scaling is applied before softmax for confidence calibration. It changes the probability distribution but does not change the raw argmax ordering of a single model.
+
+## Generated Files
+
+| Path | Purpose |
+| --- | --- |
+| `dermascan.db` | Local scan history database. |
+| `eval_outputs/` | Evaluation plots and JSON reports. |
+| `outputs/` | Training checkpoints and summaries. |
+| `skin-cancer-mnist-ham10000/` | Local dataset copy. |
+
+These files are typically not committed unless you intentionally want to publish them.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+No license file is currently included in this workspace. Add a `LICENSE` file before publishing if you want others to reuse the project under specific terms.
 
 ---
 
 <div align="center">
-Built by <a href="https://github.com/dabhishek9035-ui">dabhishek9035-ui</a> · HAM10000 dataset by Tschandl et al., 2018
+
+Built for local experimentation with PyTorch, Flask, and HAM10000.
+
 </div>
+

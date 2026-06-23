@@ -136,7 +136,7 @@ class _OriginalHeadClassifier(nn.Module):
 class _ProductionHeadClassifier(nn.Module):
     def __init__(self, num_classes: int = 7, dropout: float = 0.3) -> None:
         super().__init__()
-        backbone        = models.efficientnet_b0(weights=None)
+        backbone        = models.efficientnet_b2(weights=None)
         self.features   = backbone.features
         self.avgpool    = backbone.avgpool
         in_features     = backbone.classifier[1].in_features
