@@ -1,46 +1,26 @@
-"""
-DermaScan AI — Flask Backend (combined single-model + cascade)
-==============================================================
-Serves index.html and powers all API endpoints consumed by the frontend.
+"""DermaScan AI backend.
 
-Endpoints:
-  GET  /                    → index.html
-  POST /predict             → run model inference, store in history, return JSON
-  GET  /history             → list all scans from SQLite
-  DELETE /history/<id>      → delete one scan, return updated list
-  POST /history/clear       → delete all scans
-  GET  /history/export      → download history as JSON file
-  GET  /history/<id>        → get single scan JSON
-  POST /report/download     → generate + download HTML report for current result
-  GET  /report/download/<id>→ download HTML report for a history scan
-  GET  /disease_info        → return disease guide JSON
+This module lives in ``backend/app.py`` and serves the browser UI from
+``frontend/index.html`` while keeping persistent data in
+``backend/dermascan.db``. Model checkpoints are stored in ``models/`` at the
+repository root.
 
-Usage (single-model mode):
-  python app_combined.py
-  python app_combined.py --ckpt efficientnet_ham10000_best.pth
-  python app_combined.py --ckpt model.pth --port 8080
-  python app_combined.py --ckpt model.pth --temperature 1.8
+Routes:
+  GET  /                    -> serve the frontend shell
+  POST /predict             -> run inference and store the scan in SQLite
+  GET  /history             -> list stored scans
+  DELETE /history/<id>      -> delete one scan
+  POST /history/clear       -> delete all scans
+  GET  /history/export      -> download history as JSON
+  GET  /history/<id>        -> fetch a single scan
+  POST /report/download     -> generate an HTML report for the current scan
+  GET  /report/download/<id> -> download a historical report
+  GET  /disease_info        -> return the disease guide JSON
 
-Usage (cascade mode):
-  python app_combined.py --cascade
-  python app_combined.py --cascade --primary-ckpt efficientnet_ham10000_final.pth --verify-ckpt mel_nv_final.pth
-  python app_combined.py --cascade --primary-temperature 2.0 --verify-temperature 2.0
-
-Cascade flow:
-  1. Run the uploaded image through the primary (7-class) model.
-  2. If prediction is NOT melanoma → return primary result.
-  3. If prediction IS melanoma → run the mel/nv verifier and return that result.
-
-Temperature Scaling (post-hoc calibration):
-  Divides raw logits by T before softmax.  T > 1 softens the distribution
-  (reduces overconfidence); T < 1 sharpens it.  Tune T on a held-out
-  validation set via NLL minimisation — a typical starting point for
-  EfficientNet-B0 / HAM10000 is T ≈ 1.5–2.5.
-  ROC-AUC and macro-F1 are invariant to T (argmax is unchanged); only the
-  probability magnitudes change.
-
-Requirements:
-  pip install flask torch torchvision pillow
+Run from the repository root or from ``backend/``:
+  python backend/app.py
+  python backend/app.py --ckpt efficientnet_ham10000_best.pth
+  python backend/app.py --cascade
 """
 
 from __future__ import annotations
@@ -49,7 +29,6 @@ import argparse
 import base64
 import io
 import json
-import os
 import sqlite3
 import sys
 import traceback
@@ -64,12 +43,13 @@ from flask import Flask, jsonify, request, send_file, send_from_directory
 from PIL import Image
 from torchvision import models, transforms
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 1.  CONFIG
-# ─────────────────────────────────────────────────────────────────────────────
-
-BASE_DIR   = Path(__file__).parent
-DB_PATH    = BASE_DIR / "dermascan.db"
+# Project paths are anchored here so the app works from either backend/ or the
+# repository root without relying on the current working directory.
+BACKEND_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BACKEND_DIR.parent
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+MODELS_DIR   = PROJECT_ROOT / "models"
+DB_PATH      = BACKEND_DIR / "dermascan.db"
 IMG_SIZE   = 224
 MEAN       = [0.485, 0.456, 0.406]
 STD        = [0.229, 0.224, 0.225]
@@ -916,19 +896,17 @@ ul{{padding-left:0;list-style:none;}}
 </html>"""
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 5.  FLASK APP FACTORY
-# ─────────────────────────────────────────────────────────────────────────────
+# Flask app factory and HTTP endpoints.
 
 def create_app(model: nn.Module, device: torch.device, db_path: Path) -> Flask:
-    app = Flask(__name__, static_folder=str(BASE_DIR), static_url_path="")
+    app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 
     @app.route("/")
     def index():
-        html_path = BASE_DIR / "index.html"
+        html_path = FRONTEND_DIR / "index.html"
         if html_path.exists():
-            return send_from_directory(str(BASE_DIR), "index.html")
-        return "<h2>index.html not found — place it next to app_combined.py</h2>", 404
+            return send_from_directory(str(FRONTEND_DIR), "index.html")
+        return "<h2>frontend/index.html not found</h2>", 404
 
     @app.route("/predict", methods=["POST"])
     def predict():
@@ -1058,37 +1036,44 @@ def _display_to_key(display_name: str) -> str:
     return reverse.get(display_name.lower().strip(), "nv")
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 6.  CHECKPOINT HELPERS
-# ─────────────────────────────────────────────────────────────────────────────
+# Checkpoint discovery resolves files from the repository's models/ folder.
 
 def _find_checkpoint() -> Optional[str]:
     candidates = [
-        "efficientnet_ham10000_best.pth",
-        "efficientnet_ham10000_final.pth",
+        MODELS_DIR / "efficientnet_ham10000_best.pth",
+        MODELS_DIR / "efficientnet_ham10000_final.pth",
     ]
     for c in candidates:
         if Path(c).exists():
-            return c
+            return str(Path(c).resolve())
     return None
 
 
 def _resolve_checkpoint(path: Path, label: str) -> Path:
-    if path.exists():
-        return path
-    alt = BASE_DIR / "outputs" / "checkpoints" / path.name
-    if alt.exists():
-        return alt
+    candidates = []
+    if path.is_absolute():
+        candidates.append(path)
+    else:
+        candidates.extend([
+            Path.cwd() / path,
+            PROJECT_ROOT / path,
+            BACKEND_DIR / path,
+        ])
+        if path.parent == Path("."):
+            candidates.append(MODELS_DIR / path.name)
+
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate.resolve()
+
     print(
         f"\n[ERROR] {label} checkpoint not found: {path}\n"
-        f"Also checked: {alt}\n"
+        f"Checked: {', '.join(str(p) for p in candidates)}\n"
     )
     sys.exit(1)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 7.  CLI ENTRY POINT
-# ─────────────────────────────────────────────────────────────────────────────
+# Command-line interface for selecting the execution mode and checkpoints.
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
@@ -1117,13 +1102,11 @@ Temperature Scaling notes:
         """,
     )
 
-    # ── Mode ──────────────────────────────────────────────────────────────────
     p.add_argument(
         "--cascade", action="store_true",
         help="Enable two-stage cascade mode (primary → mel/nv verifier).",
     )
 
-    # ── Single-model args ─────────────────────────────────────────────────────
     single = p.add_argument_group("single-model mode")
     single.add_argument(
         "--ckpt", default=None,
@@ -1134,17 +1117,16 @@ Temperature Scaling notes:
         help="Temperature for post-hoc calibration (default: 2.0). Ignored in --cascade mode.",
     )
 
-    # ── Cascade args ──────────────────────────────────────────────────────────
     cascade = p.add_argument_group("cascade mode")
     cascade.add_argument(
         "--primary-ckpt", type=Path,
-        default=Path("efficientnet_ham10000_final.pth"),
-        help="Primary (7-class) checkpoint (default: efficientnet_ham10000_final.pth).",
+        default=MODELS_DIR / "efficientnet_ham10000_final.pth",
+        help="Primary (7-class) checkpoint (default: models/efficientnet_ham10000_final.pth).",
     )
     cascade.add_argument(
         "--verify-ckpt", type=Path,
-        default=Path("mel_nv_final.pth"),
-        help="Mel/nv verifier checkpoint (default: mel_nv_final.pth).",
+        default=MODELS_DIR / "mel_nv_final.pth",
+        help="Mel/nv verifier checkpoint (default: models/mel_nv_final.pth).",
     )
     cascade.add_argument(
         "--primary-temperature", type=float, default=2.0,
@@ -1155,7 +1137,6 @@ Temperature Scaling notes:
         help="Temperature for the mel/nv verifier (default: 2.0).",
     )
 
-    # ── Shared server args ────────────────────────────────────────────────────
     p.add_argument("--port",  type=int,  default=5000)
     p.add_argument("--host",  default="127.0.0.1")
     p.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
@@ -1167,15 +1148,13 @@ Temperature Scaling notes:
 def main() -> None:
     args = parse_args()
 
-    # ── Device ────────────────────────────────────────────────────────────────
     if args.device == "auto":
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     else:
         device = torch.device(args.device)
 
-    # ─────────────────────────────────────────────────────────────────────────
-    # CASCADE MODE
-    # ─────────────────────────────────────────────────────────────────────────
+    # Cascade mode uses the 7-class model first and only falls back to the
+    # melanoma-vs-nevus verifier when the primary model predicts melanoma.
     if args.cascade:
         if args.primary_temperature <= 0 or args.verify_temperature <= 0:
             print("\n[ERROR] Temperatures must be positive.\n")
@@ -1203,9 +1182,8 @@ def main() -> None:
         print(f"  URL           : http://{args.host}:{args.port}/")
         print(f"{'=' * 60}\n")
 
-    # ─────────────────────────────────────────────────────────────────────────
-    # SINGLE-MODEL MODE
-    # ─────────────────────────────────────────────────────────────────────────
+    # Single-model mode looks for a checkpoint in models/ when --ckpt is not
+    # supplied, and also accepts explicit paths from the repo root.
     else:
         if args.temperature <= 0:
             print(f"\n[ERROR] --temperature must be positive, got {args.temperature}\n")
@@ -1215,16 +1193,12 @@ def main() -> None:
         if not ckpt_str:
             print(
                 "\n[ERROR] No checkpoint found.\n"
-                "Pass one explicitly:  python app_combined.py --ckpt efficientnet_ham10000_best.pth\n"
-                "Or run from the folder that contains your .pth file.\n"
+                "Expected checkpoints live in models/.\n"
+                "Try: python backend/app.py --ckpt models/efficientnet_ham10000_best.pth\n"
             )
             sys.exit(1)
 
-        ckpt_path = Path(ckpt_str)
-        if not ckpt_path.exists():
-            print(f"\n[ERROR] File not found: {ckpt_path.resolve()}\n"
-                  "Make sure the path is correct and you're running from the right folder.\n")
-            sys.exit(1)
+        ckpt_path = _resolve_checkpoint(Path(ckpt_str), "Single-model")
 
         model = load_model(str(ckpt_path.resolve()), device, temperature=args.temperature)
         init_db(DB_PATH)
@@ -1239,7 +1213,9 @@ def main() -> None:
         print(f"  Calibration  : Temperature Scaling  T = {model.T:.4f}")
         print(f"  URL          : http://{args.host}:{args.port}/")
         print(f"{'=' * 55}\n")
-        print("  Place index.html in the same folder as app_combined.py")
+        print("  Frontend UI  : frontend/index.html")
+        print("  Models       : models/*.pth")
+        print("  Database     : backend/dermascan.db")
         print("  then open the URL above in your browser.\n")
 
     flask_app.run(host=args.host, port=args.port, debug=args.debug)
