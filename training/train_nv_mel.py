@@ -8,7 +8,7 @@ the loss only sees mel/nv targets and learns to suppress the unused classes.
 
 Example:
     python train_new.py --epochs 20 --batch-size 32
-    python app.py --ckpt outputs/checkpoints/mel_nv_best.pth
+    python app.py --ckpt ../models/mel_nv_best.pth
 """
 
 from __future__ import annotations

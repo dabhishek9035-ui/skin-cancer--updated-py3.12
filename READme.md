@@ -36,7 +36,7 @@
 
 ## Overview
 
-DermaScan AI is a local Flask application for classifying dermoscopy images across the 7 HAM10000 diagnostic categories. It serves a browser UI from `index.html`, performs inference in `app.py`, stores scan history in SQLite, and can generate downloadable per-scan HTML reports.
+DermaScan AI is a local Flask application for classifying dermoscopy images across the 7 HAM10000 diagnostic categories. It serves a browser UI from `frontend/index.html`, performs inference in `backend/app.py`, stores scan history in SQLite, and can generate downloadable per-scan HTML reports.
 
 The app supports two inference modes:
 
@@ -61,15 +61,18 @@ The app supports two inference modes:
 
 ```text
 .
-|-- app.py                              # Flask backend, inference, reports, history API
-|-- index.html                          # Frontend UI
+|-- backend/
+|   |-- app.py                          # Flask backend, inference, reports, history API
+|   `-- dermascan.db                    # Local SQLite scan history
+|-- frontend/
+|   `-- index.html                      # Frontend UI
 |-- evaluate_model.py                   # 7-class checkpoint evaluation suite
 |-- train_new.py                        # Melanoma-vs-nevus verifier trainer
 |-- training.ipynb                      # Notebook training workflow
-|-- efficientnet_ham10000_best.pth      # 7-class checkpoint
-|-- efficientnet_ham10000_final.pth     # 7-class checkpoint
-|-- mel_nv_final.pth                    # Optional mel/nv verifier checkpoint
-|-- dermascan.db                        # Local SQLite scan history
+|-- models/
+|   |-- efficientnet_ham10000_best.pth  # 7-class checkpoint
+|   |-- efficientnet_ham10000_final.pth # 7-class checkpoint
+|   `-- mel_nv_final.pth                # Optional mel/nv verifier checkpoint
 |-- eval_outputs/                       # Evaluation plots and reports
 |-- outputs/                            # Training outputs/checkpoints
 `-- skin-cancer-mnist-ham10000/         # Local HAM10000 dataset copy
@@ -86,7 +89,7 @@ pip install flask torch torchvision pillow numpy scikit-learn matplotlib seaborn
 ### 2. Run the web app
 
 ```bash
-python app.py
+python backend/app.py
 ```
 
 Open the app in your browser:
@@ -98,26 +101,26 @@ http://127.0.0.1:5000/
 ### 3. Run with an explicit checkpoint
 
 ```bash
-python app.py --ckpt efficientnet_ham10000_best.pth --port 5000
-python app.py --ckpt efficientnet_ham10000_final.pth --temperature 2.0 --device cpu
+python backend/app.py --ckpt models/efficientnet_ham10000_best.pth --port 5000
+python backend/app.py --ckpt models/efficientnet_ham10000_final.pth --temperature 2.0 --device cpu
 ```
 
-`app.py` auto-detects a `.pth` checkpoint in the project folder when `--ckpt` is omitted.
+`backend/app.py` auto-detects a `.pth` checkpoint in `models/` when `--ckpt` is omitted.
 
 ## Cascade Mode
 
 Cascade mode is useful for the common HAM10000 melanoma-vs-nevus confusion problem.
 
 ```bash
-python app.py --cascade
+python backend/app.py --cascade
 ```
 
 With explicit checkpoints:
 
 ```bash
-python app.py --cascade ^
-  --primary-ckpt efficientnet_ham10000_final.pth ^
-  --verify-ckpt mel_nv_final.pth ^
+python backend/app.py --cascade ^
+  --primary-ckpt models/efficientnet_ham10000_final.pth ^
+  --verify-ckpt models/mel_nv_final.pth ^
   --primary-temperature 2.0 ^
   --verify-temperature 2.0
 ```
@@ -145,7 +148,7 @@ On macOS/Linux shells, replace `^` with `\` for line continuation.
 | Probability chart | Displays all 7 class probabilities. |
 | Clinical-style report | Shows risk labels, guidance, and recommended next steps. |
 | Report download | Produces self-contained HTML reports. |
-| Scan history | Saves local results in `dermascan.db`. |
+| Scan history | Saves local results in `backend/dermascan.db`. |
 | Disease guide | Serves condition reference data from the Flask API. |
 | Export | Downloads scan history as JSON. |
 
@@ -194,7 +197,7 @@ Evaluation writes metrics and plots into `eval_outputs/`, including confusion ma
 <summary><b>Evaluation options</b></summary>
 
 ```text
---ckpt        Path to checkpoint; auto-detected when omitted
+--ckpt        Path to checkpoint; auto-detected from models/ when omitted
 --data_dir    Dataset folder, default skin-cancer-mnist-ham10000/dataset
 --split       val, train, all, or test depending on the dataset layout
 --batch_size  Batch size, default 64
@@ -225,7 +228,7 @@ outputs/checkpoints/mel_nv_training_summary.json
 Use the verifier in the app:
 
 ```bash
-python app.py --cascade --verify-ckpt outputs/checkpoints/mel_nv_best.pth
+python backend/app.py --cascade --verify-ckpt outputs/checkpoints/mel_nv_best.pth
 ```
 
 <details>
@@ -262,7 +265,9 @@ Temperature scaling is applied before softmax for confidence calibration. It cha
 
 | Path | Purpose |
 | --- | --- |
-| `dermascan.db` | Local scan history database. |
+| `backend/dermascan.db` | Local scan history database. |
+| `frontend/index.html` | Browser UI shell. |
+| `models/` | Primary and verifier checkpoints. |
 | `eval_outputs/` | Evaluation plots and JSON reports. |
 | `outputs/` | Training checkpoints and summaries. |
 | `skin-cancer-mnist-ham10000/` | Local dataset copy. |
@@ -280,4 +285,3 @@ No license file is currently included in this workspace. Add a `LICENSE` file be
 Built for local experimentation with PyTorch, Flask, and HAM10000.
 
 </div>
-
