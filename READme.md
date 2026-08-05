@@ -274,11 +274,7 @@ Temperature scaling is applied before softmax for confidence calibration. It cha
 
 These files are typically not committed unless you intentionally want to publish them.
 
-## License
 
-No license file is currently included in this workspace. Add a `LICENSE` file before publishing if you want others to reuse the project under specific terms.
-
----
 
 <div align="center">
 
